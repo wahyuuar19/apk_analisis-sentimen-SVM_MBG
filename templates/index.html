@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SentiMBG — Analisis Sentimen</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #F7F8FC;
+    --surface:   #FFFFFF;
+    --border:    #E4E7EF;
+    --border2:   #C8CEDF;
+    --accent:    #3B5BDB;
+    --accent-lt: #EEF2FF;
+    --accent-dk: #2845C0;
+    --pos:       #12B76A;
+    --pos-lt:    #ECFDF5;
+    --pos-dk:    #027A48;
+    --net:       #0EA5E9;
+    --net-lt:    #E0F4FE;
+    --net-dk:    #026AA2;
+    --neg:       #F04438;
+    --neg-lt:    #FEF3F2;
+    --neg-dk:    #B42318;
+    --text:      #101828;
+    --text2:     #344054;
+    --muted:     #667085;
+    --muted2:    #98A2B3;
+    --sans:      'Sora', sans-serif;
+    --mono:      'JetBrains Mono', monospace;
+    --shadow-sm: 0 1px 3px rgba(16,24,40,0.08), 0 1px 2px rgba(16,24,40,0.05);
+    --shadow-md: 0 4px 12px rgba(16,24,40,0.10), 0 2px 4px rgba(16,24,40,0.06);
+    --shadow-lg: 0 12px 40px rgba(16,24,40,0.10), 0 4px 12px rgba(16,24,40,0.06);
+    --radius:    12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  .topbar-logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .topbar-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-lt);
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .model-status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted2);
+    flex-shrink: 0;
+  }
+  .status-dot.ok    { background: var(--pos); box-shadow: 0 0 0 3px rgba(18,183,106,0.15); }
+  .status-dot.partial { background: #F79009; box-shadow: 0 0 0 3px rgba(247,144,9,0.15); }
+  .status-dot.not_loaded { background: var(--neg); box-shadow: 0 0 0 3px rgba(240,68,56,0.15); }
+
+  /* ── PAGE ── */
+  .page { max-width: 1080px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    padding: 48px 0 40px;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-lt);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 5px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+
+  .hero h1 {
+    font-size: clamp(28px, 4.5vw, 46px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -1.5px;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+
+  .hero h1 .accent-word {
+    color: var(--accent);
+  }
+
+  .hero-desc {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.7;
+    max-width: 520px;
+    margin: 0 auto;
+    font-weight: 400;
+  }
+
+  /* ── MODEL INFO CARD ── */
+  .model-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .model-icon {
+    width: 42px; height: 42px;
+    background: var(--accent-lt);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .model-info { flex: 1; min-width: 0; }
+
+  .model-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .model-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .acc-badges {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .acc-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .acc-badge.l1 {
+    background: var(--accent-lt);
+    color: var(--accent-dk);
+  }
+
+  .acc-badge.l2 {
+    background: var(--pos-lt);
+    color: var(--pos-dk);
+  }
+
+  .acc-badge.na {
+    background: #FFF8EC;
+    color: #B54708;
+  }
+
+  /* ── UPLOAD CARD ── */
+  .upload-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 24px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .card-icon {
+    width: 36px; height: 36px;
+    background: var(--accent-lt);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .card-title-wrap h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+
+  .card-title-wrap p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  /* ── Drop Zone ── */
+  .drop-zone {
+    border: 2px dashed var(--border2);
+    border-radius: 10px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    background: var(--bg);
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-lt);
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer;
+    width: 100%; height: 100%;
+  }
+
+  .drop-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .drop-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+
+  .drop-hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .drop-hint span {
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .file-selected {
+    display: none;
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--pos-dk);
+    background: var(--pos-lt);
+    padding: 6px 12px;
+    border-radius: 6px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ── Requirements chips ── */
+  .req-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .req-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .req-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 5px;
+  }
+
+  /* ── Error ── */
+  #errorMsg {
+    display: none;
+    margin-top: 14px;
+    background: var(--neg-lt);
+    border: 1px solid #FECDC9;
+    color: var(--neg-dk);
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+
+  /* ── Analyze button ── */
+  .btn-analyze {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(59,91,219,0.3);
+  }
+
+  .btn-analyze:hover:not(:disabled) {
+    background: var(--accent-dk);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(59,91,219,0.35);
+  }
+
+  .btn-analyze:active:not(:disabled) { transform: translateY(0); }
+  .btn-analyze:disabled {
+    background: var(--muted2);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* ── Loader ── */
+  #loader {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 48px 24px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 24px;
+  }
+
+  .loader-ring {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loader-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── RESULTS ── */
+  #results {
+    display: none;
+    animation: fadeUp 0.4s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    margin-top: 32px;
+  }
+
+  .section-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-lt);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Method badge ── */
+  .method-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  /* ── Stat Cards ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  @media (max-width: 680px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .stat-card.total::after  { background: var(--accent); }
+  .stat-card.pos::after    { background: var(--pos); }
+  .stat-card.net::after    { background: var(--net); }
+  .stat-card.neg::after    { background: var(--neg); }
+
+  .stat-emoji { font-size: 22px; margin-bottom: 8px; }
+
+  .stat-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-value.total { color: var(--accent); }
+  .stat-value.pos   { color: var(--pos-dk); }
+  .stat-value.net   { color: var(--net-dk); }
+  .stat-value.neg   { color: var(--neg-dk); }
+
+  .stat-pct {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* ── Chart ── */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .chart-card img {
+    width: 100%;
+    border-radius: 8px;
+  }
+
+  /* ── WordClouds ── */
+  .wc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  @media (max-width: 720px) {
+    .wc-grid { grid-template-columns: 1fr; }
+  }
+
+  .wc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .wc-header {
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .wc-header.pos { background: var(--pos-lt); color: var(--pos-dk); border-bottom: 1px solid #A9EFC5; }
+  .wc-header.net { background: var(--net-lt); color: var(--net-dk); border-bottom: 1px solid #BAE6FD; }
+  .wc-header.neg { background: var(--neg-lt); color: var(--neg-dk); border-bottom: 1px solid #FECDCA; }
+
+  .wc-card img {
+    width: 100%;
+    display: block;
+  }
+
+  /* ── Sample Tweets ── */
+  .tweets-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    padding: 0 4px;
+  }
+
+  .tab-btn {
+    padding: 12px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover { color: var(--text2); }
+  .tab-btn.active.pos { color: var(--pos-dk); border-bottom-color: var(--pos); }
+  .tab-btn.active.net { color: var(--net-dk); border-bottom-color: var(--net); }
+  .tab-btn.active.neg { color: var(--neg-dk); border-bottom-color: var(--neg); }
+
+  .tab-content { display: none; padding: 16px; }
+  .tab-content.active { display: block; }
+
+  .tweet-item {
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 8px;
+    border-left: 3px solid transparent;
+    color: var(--text2);
+  }
+
+  .tweet-item:last-child { margin-bottom: 0; }
+  .tweet-item.pos { background: var(--pos-lt); border-left-color: var(--pos); }
+  .tweet-item.net { background: var(--net-lt); border-left-color: var(--net); }
+  .tweet-item.neg { background: var(--neg-lt); border-left-color: var(--neg); }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted2);
+    font-family: var(--mono);
+  }
+
+  /* ── Responsive topbar ── */
+  @media (max-width: 600px) {
+    .topbar { padding: 0 16px; }
+    .acc-badges { display: none; }
+    .model-meta { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">🧠</div>
+    SentiMBG
+    <span class="topbar-badge">v2.0</span>
+  </div>
+  <div class="model-status-bar">
+    <span class="status-dot" id="modelDot"></span>
+    <span id="modelStatusText">Memuat status model...</span>
+  </div>
+</div> -->
+
+<div class="page">
+  <div class="model-status-bar">
+    <span class="status-dot" id="modelDot"></span>
+    <span id="modelStatusText">Memuat status model...</span>
+  </div>
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-tag">🔬 Analisis Sentimen Twitter/X</div>
+    <h1>Klasifikasi Sentimen<br><span class="accent-word">Makan Bergizi Gratis</span></h1>
+    <p class="hero-desc">Upload file CSV dari hasil crawling Twitter/X. Sistem akan mengklasifikasikan sentimen menggunakan model Hierarchical SVM yang sudah dilatih.</p>
+  </div>
+
+  <!-- MODEL INFO CARD -->
+  <div class="model-card">
+    <div class="model-icon">🛠️</div>
+    <div class="model-info">
+      <div class="model-name" id="modelName">Memuat informasi model...</div>
+      <div class="model-meta" id="modelMeta">—</div>
+    </div>
+    <div class="acc-badges" id="modelAccRow"></div>
+  </div>
+
+  <!-- UPLOAD CARD -->
+  <div class="upload-card">
+    <div class="card-header">
+      <div class="card-icon">📂</div>
+      <div class="card-title-wrap">
+        <h2>Upload Dataset CSV</h2>
+        <p>File harus memiliki kolom <code>full_text</code> — kolom label tidak diperlukan</p>
+      </div>
+    </div>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="csvFile" accept=".csv">
+      <span class="drop-icon">⬆️</span>
+      <div class="drop-title">Seret file CSV ke sini</div>
+      <div class="drop-hint">atau <span>klik untuk memilih file</span></div>
+    </div>
+
+    <div class="file-selected" id="fileName"></div>
+
+    <div class="req-row">
+      <span class="req-label">Kolom wajib:</span>
+      <span class="req-chip">full_text</span>
+      <span class="req-label" style="margin-left:8px">Format:</span>
+      <span class="req-chip">.csv</span>
+    </div>
+
+    <div id="errorMsg"></div>
+
+    <button class="btn-analyze" id="analyzeBtn" disabled onclick="runAnalysis()">
+      Analisis Sentimen →
+    </button>
+  </div>
+
+  <!-- LOADER -->
+  <div id="loader">
+    <div class="loader-ring"></div>
+    <div class="loader-text" id="loaderText">Memproses data...</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">Metode Analisis</span>
+    </div>
+    <div class="method-banner" id="methodBadge"></div>
+
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">Ringkasan Sentimen</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card total">
+        <div class="stat-emoji">📊</div>
+        <div class="stat-label">Total Tweet</div>
+        <div class="stat-value total" id="statTotal">0</div>
+        <div class="stat-pct">100%</div>
+      </div>
+      <div class="stat-card pos">
+        <div class="stat-emoji">😊</div>
+        <div class="stat-label">Positif</div>
+        <div class="stat-value pos" id="statPos">0</div>
+        <div class="stat-pct" id="pctPos">0%</div>
+      </div>
+      <div class="stat-card net">
+        <div class="stat-emoji">😐</div>
+        <div class="stat-label">Netral</div>
+        <div class="stat-value net" id="statNet">0</div>
+        <div class="stat-pct" id="pctNet">0%</div>
+      </div>
+      <div class="stat-card neg">
+        <div class="stat-emoji">😟</div>
+        <div class="stat-label">Negatif</div>
+        <div class="stat-value neg" id="statNeg">0</div>
+        <div class="stat-pct" id="pctNeg">0%</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">Distribusi Sentimen</span>
+    </div>
+    <div class="chart-card">
+      <img id="barChart" src="" alt="Bar Chart Sentimen">
+    </div>
+
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">Word Cloud</span>
+    </div>
+    <div class="wc-grid" id="wcGrid"></div>
+
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">Contoh Tweet per Kelas</span>
+    </div>
+    <div class="tweets-card">
+      <div class="tabs">
+        <button class="tab-btn active pos" onclick="switchTab('Positif', this)">😊 Positif</button>
+        <button class="tab-btn net"        onclick="switchTab('Netral', this)">😐 Netral</button>
+        <button class="tab-btn neg"        onclick="switchTab('Negatif', this)">😟 Negatif</button>
+      </div>
+      <div id="tab-Positif" class="tab-content active"></div>
+      <div id="tab-Netral"  class="tab-content"></div>
+      <div id="tab-Negatif" class="tab-content"></div>
+    </div>
+
+  </div><!-- /results -->
+
+  <footer>SentiMBG &nbsp;·&nbsp; Hierarchical SVM &nbsp;·&nbsp; Wahyu · 2025</footer>
+
+</div><!-- /page -->
+
+<script>
+  // ── Init model info ──────────────────────────────────────────────────────
+  (async function init() {
+    try {
+      const res  = await fetch('/model-info');
+      const info = await res.json();
+      renderModelPanel(info);
+    } catch(e) {
+      document.getElementById('modelName').textContent = 'Tidak dapat terhubung ke server.';
+    }
+  })();
+
+  function renderModelPanel(info) {
+    const dot  = document.getElementById('modelDot');
+    const name = document.getElementById('modelName');
+    const meta = document.getElementById('modelMeta');
+    const accRow = document.getElementById('modelAccRow');
+    const statusText = document.getElementById('modelStatusText');
+
+    dot.className = 'status-dot ' + info.status;
+
+    if (info.status === 'ok') {
+      name.textContent = 'Hierarchical SVM — Siap Digunakan';
+      statusText.textContent = 'Model aktif';
+    } else if (info.status === 'partial') {
+      name.textContent = 'Hierarchical SVM — Sebagian (L2: lexicon fallback)';
+      statusText.textContent = 'Model sebagian';
+    } else {
+      name.textContent = 'Model PKL Tidak Ditemukan';
+      meta.textContent = 'Pastikan file svm_level1.pkl & svm_level2.pkl ada di folder model/';
+      statusText.textContent = 'Model tidak tersedia';
+      return;
+    }
+
+    const trained = info.trained_at ? info.trained_at.slice(0,10) : '?';
+    const total   = info.total_data ? info.total_data.toLocaleString('id') : '?';
+    const loaded  = info.loaded_at  ? info.loaded_at.slice(0,16).replace('T',' ') : '?';
+    meta.textContent = `Dimuat: ${loaded}  ·  Training: ${trained}  ·  Data latih: ${total} baris`;
+
+    let html = '';
+    if (info.level1_acc != null)
+      html += `<span class="acc-badge l1">L1: ${(info.level1_acc*100).toFixed(1)}%</span>`;
+    if (info.level2_acc != null)
+      html += `<span class="acc-badge l2">L2: ${(info.level2_acc*100).toFixed(1)}%</span>`;
+    else
+      html += `<span class="acc-badge na">L2: lexicon</span>`;
+    accRow.innerHTML = html;
+  }
+
+  // ── File handling ────────────────────────────────────────────────────────
+  const fileInput  = document.getElementById('csvFile');
+  const dropZone   = document.getElementById('dropZone');
+  const fileNameEl = document.getElementById('fileName');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+
+  dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) handleFile(fileInput.files[0]);
+  });
+
+  function handleFile(file) {
+    if (!file.name.endsWith('.csv')) {
+      showError('Hanya file .csv yang didukung.');
+      return;
+    }
+    fileNameEl.textContent = `✓  ${file.name}  (${(file.size/1024).toFixed(1)} KB)`;
+    fileNameEl.style.display = 'flex';
+    analyzeBtn.disabled = false;
+    hideError();
+  }
+
+  // ── Loader messages ──────────────────────────────────────────────────────
+  const loaderMsgs = [
+    'Membaca file CSV...',
+    'Preprocessing teks...',
+    'Ekstraksi fitur TF-IDF...',
+    'Klasifikasi dengan SVM...',
+    'Membuat visualisasi...',
+  ];
+  let loaderTimer;
+
+  function startLoader() {
+    let i = 0;
+    document.getElementById('loaderText').textContent = loaderMsgs[0];
+    loaderTimer = setInterval(() => {
+      i = (i + 1) % loaderMsgs.length;
+      document.getElementById('loaderText').textContent = loaderMsgs[i];
+    }, 1200);
+  }
+
+  // ── Main analysis ────────────────────────────────────────────────────────
+  async function runAnalysis() {
+    const file = fileInput.files[0];
+    if (!file) { showError('Pilih file CSV terlebih dahulu.'); return; }
+
+    hideError();
+    analyzeBtn.disabled = true;
+    document.getElementById('loader').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+    startLoader();
+
+    const fd = new FormData();
+    fd.append('file', file);
+
+    try {
+      const res  = await fetch('/analyze', { method: 'POST', body: fd });
+      const data = await res.json();
+
+      clearInterval(loaderTimer);
+      document.getElementById('loader').style.display = 'none';
+      analyzeBtn.disabled = false;
+
+      if (data.error) { showError(data.error); return; }
+
+      renderResults(data);
+    } catch (err) {
+      clearInterval(loaderTimer);
+      document.getElementById('loader').style.display = 'none';
+      analyzeBtn.disabled = false;
+      showError('Terjadi kesalahan: ' + err.message);
+    }
+  }
+
+  // ── Render results ───────────────────────────────────────────────────────
+  function renderResults(d) {
+    document.getElementById('methodBadge').textContent = d.method;
+
+    document.getElementById('statTotal').textContent = d.total.toLocaleString('id');
+    document.getElementById('statPos').textContent   = (d.counts['Positif'] || 0).toLocaleString('id');
+    document.getElementById('statNet').textContent   = (d.counts['Netral']  || 0).toLocaleString('id');
+    document.getElementById('statNeg').textContent   = (d.counts['Negatif'] || 0).toLocaleString('id');
+    document.getElementById('pctPos').textContent    = (d.percentages['Positif'] || 0) + '%';
+    document.getElementById('pctNet').textContent    = (d.percentages['Netral']  || 0) + '%';
+    document.getElementById('pctNeg').textContent    = (d.percentages['Negatif'] || 0) + '%';
+
+    document.getElementById('barChart').src = 'data:image/png;base64,' + d.bar_chart;
+
+    const wcGrid = document.getElementById('wcGrid');
+    wcGrid.innerHTML = '';
+    const wcMeta = {
+      'Positif': { cls: 'pos', icon: '😊' },
+      'Netral':  { cls: 'net', icon: '😐' },
+      'Negatif': { cls: 'neg', icon: '😟' },
+    };
+    for (const [label, b64] of Object.entries(d.wordclouds)) {
+      const m = wcMeta[label] || { cls: '', icon: '' };
+      wcGrid.innerHTML += `
+        <div class="wc-card">
+          <div class="wc-header ${m.cls}">${m.icon} ${label}</div>
+          <img src="data:image/png;base64,${b64}" alt="WordCloud ${label}">
+        </div>`;
+    }
+
+    for (const cls of ['Positif', 'Netral', 'Negatif']) {
+      const el     = document.getElementById('tab-' + cls);
+      const tweets = (d.samples && d.samples[cls]) || [];
+      const c      = (wcMeta[cls] || {}).cls || '';
+      if (!tweets.length) {
+        el.innerHTML = '<p style="color:var(--muted);font-size:12px;padding:8px">Tidak ada data.</p>';
+      } else {
+        el.innerHTML = tweets.map(t =>
+          `<div class="tweet-item ${c}">${escHtml(t)}</div>`
+        ).join('');
+      }
+    }
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function switchTab(cls, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + cls).classList.add('active');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = '⚠  ' + msg;
+    el.style.display = 'block';
+  }
+  function hideError() {
+    document.getElementById('errorMsg').style.display = 'none';
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+            .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+  }
+</script>
+</body>
+</html>
